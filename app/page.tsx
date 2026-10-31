@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import RoomsSection from "./components/RoomsSection";
+import DateRangeCalendar from "./components/DateRangeCalendar";
 import { 
   Heart, 
   ShoppingBag, 
@@ -33,7 +34,12 @@ import {
   Navigation,
   ExternalLink,
   Map,
-  Bed
+  Bed,
+  Globe,
+  Gamepad2,
+  Loader2,
+  Minus,
+  Plus
 } from "lucide-react";
 
 // ==========================================
@@ -123,6 +129,41 @@ const IDUKKI_ATTRACTIONS = [
   },
 ];
 
+const ACTIVITIES = [
+  {
+    id: "flora-and-fauna",
+    badge: "Eco Park & Pet Sanctuary",
+    title: "Flora & Fauna Munnar Eco Park",
+    location: "Adimali, Near Munnar (PIN: 685561)",
+    websiteUrl: "https://www.floraandfauna.org/",
+    image: "/activities/flora-and-fauna.jpg",
+    tagline: "Walk-in Aviary, Exotic Pets & Gardens",
+    desc: "Interactive nature sanctuary in Adimali featuring walk-in aviaries with exotic birds, hands-on pet interactions, koi fish feeding, and lush botanical pathways.",
+    features: [
+      "Walk-in Aviary & Bird Feeding",
+      "Interactive Petting Sanctuary",
+      "Koi Fish Ponds & Feeding",
+      "Botanical Fruit Gardens",
+    ],
+  },
+  {
+    id: "kick-and-splash",
+    badge: "Sports & Adventure Arena",
+    title: "Kick & Splash Adventure Arena",
+    location: "Adimali, Gateway to Munnar",
+    websiteUrl: "https://kickandsplash.in/index.html",
+    image: "/activities/kick-and-splash.jpg",
+    tagline: "Soapy Football, Dirt Bike Track & Arcade",
+    desc: "Action-packed sports and entertainment hub in Adimali featuring slippery Soapy Football, muddy Dirt Bike tracks, cricket bowling machines, and indoor games.",
+    features: [
+      "Soapy Football Arena",
+      "Muddy Dirt Bike Track",
+      "Cricket Bowling Simulator",
+      "Indoor Arcade Games & Cafe",
+    ],
+  },
+];
+
 const GALLERY_PICTURES = [
   { src: "/galary/gal1.webp", title: "Misty Mountain Safari", tag: "Safari" },
   { src: "/galary/gal2.webp", title: "Off-Road Forest Trail", tag: "Adventure" },
@@ -157,7 +198,7 @@ const GALLERY_PICTURES = [
 const FAQS = [
   {
     q: "What types of rooms are available at Heaven?",
-    a: "Heaven offers clean, cozy, and well-maintained rooms for families, couples, solo travelers, and groups. Rooms are set in peaceful mountain surroundings near Valara along Highway 85.",
+    a: "Heaven offers clean, cozy, and well-maintained rooms for families, couples, solo travelers, and groups. Guests enjoy attached private bathrooms with 24/7 hot water, swimming pool access, and evening campfire in peaceful mountain surroundings near Valara along Highway 85.",
   },
   {
     q: "What sightseeing packages do you offer in Munnar and nearby?",
@@ -171,17 +212,113 @@ const FAQS = [
     q: "How do I reach Heaven Munnar?",
     a: "Heaven is located near Jacobite Church, Valara, Adimali, Kerala 685561 on Highway 85 (the primary Kochi-Munnar route). You can navigate directly using our Google Maps location pin or contact our desk for route assistance.",
   },
+  {
+    q: "Are there adventure parks or family activities near Heavens Munnar?",
+    a: "Yes! Right in Adimali near our resort, guests can visit Flora & Fauna Munnar Eco Park (an interactive wildlife sanctuary with aviaries, bird feeding, and exotic pets) and Kick & Splash (an action-packed play park with soapy football, dirt bike track, cricket bowling, and arcade games). Our desk can assist with directions, passes, and combo tours.",
+  },
 ];
+
+function GalleryImageCard({
+  pic,
+  onClick,
+}: {
+  pic: { src: string; title: string; tag: string };
+  onClick: () => void;
+}) {
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // 1-second duration loader as requested
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div
+      onClick={onClick}
+      className="group relative h-48 sm:h-64 rounded-2xl overflow-hidden bg-stone-200 cursor-pointer shadow-xs hover:shadow-xl transition-all duration-300"
+    >
+      {/* 1-second duration loader placeholder */}
+      {isLoading && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-stone-200 animate-pulse transition-opacity duration-500">
+          <div className="relative flex items-center justify-center">
+            <Loader2 className="w-7 h-7 text-[#00a896] animate-spin" />
+            <Sparkles className="w-3.5 h-3.5 text-[#ffb400] absolute" />
+          </div>
+          <span className="text-[10px] font-bold text-stone-500 mt-2.5 tracking-wider uppercase">
+            Loading...
+          </span>
+        </div>
+      )}
+
+      {/* Actual Image */}
+      <img
+        src={pic.src}
+        alt={pic.title}
+        className={`w-full h-full object-cover group-hover:scale-110 transition-all duration-700 ${
+          isLoading ? "opacity-0 scale-95" : "opacity-100 scale-100"
+        }`}
+      />
+
+      {/* Caption Overlay */}
+      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 text-white z-20 pointer-events-none">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#ffb400]">
+          {pic.tag}
+        </span>
+        <p className="text-xs sm:text-sm font-bold">{pic.title}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function SinglePageApp() {
   const [activeSection, setActiveSection] = useState("home");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
   const [trailMapOpen, setTrailMapOpen] = useState(false);
+  const [availabilityModalOpen, setAvailabilityModalOpen] = useState(false);
+  const [modalName, setModalName] = useState("");
+  const [modalNote, setModalNote] = useState("");
+  const [checkInDate, setCheckInDate] = useState("");
+  const [checkOutDate, setCheckOutDate] = useState("");
+  const [guestCount, setGuestCount] = useState<number | string>(2);
+  const [todayDate, setTodayDate] = useState("");
+
+  // Room Enquiry Section Form State (Section 6)
+  const [enquiryName, setEnquiryName] = useState("");
+  const [enquiryCheckIn, setEnquiryCheckIn] = useState("");
+  const [enquiryCheckOut, setEnquiryCheckOut] = useState("");
+  const [enquiryGuests, setEnquiryGuests] = useState<number | string>(2);
+  const [enquiryNote, setEnquiryNote] = useState("");
+
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
+
+  // Initialize dates on client side to avoid hydration mismatches
+  useEffect(() => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+
+    const nextDay = new Date(now);
+    nextDay.setDate(nextDay.getDate() + 1);
+    const nextYyyy = nextDay.getFullYear();
+    const nextMm = String(nextDay.getMonth() + 1).padStart(2, "0");
+    const nextDd = String(nextDay.getDate()).padStart(2, "0");
+    const nextDayStr = `${nextYyyy}-${nextMm}-${nextDd}`;
+
+    setTodayDate(todayStr);
+    setCheckInDate(todayStr);
+    setCheckOutDate(nextDayStr);
+    setEnquiryCheckIn(todayStr);
+    setEnquiryCheckOut(nextDayStr);
+  }, []);
 
   const [contactForm, setContactForm] = useState({
     name: "",
@@ -211,19 +348,24 @@ export default function SinglePageApp() {
   };
 
   useEffect(() => {
-    if (!lightboxImg) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxImg(null);
-      if (e.key === "ArrowLeft") showPrevLightbox();
-      if (e.key === "ArrowRight") showNextLightbox();
+      if (e.key === "Escape") {
+        if (availabilityModalOpen) setAvailabilityModalOpen(false);
+        if (lightboxImg) setLightboxImg(null);
+        if (trailMapOpen) setTrailMapOpen(false);
+      }
+      if (lightboxImg) {
+        if (e.key === "ArrowLeft") showPrevLightbox();
+        if (e.key === "ArrowRight") showNextLightbox();
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lightboxImg, currentLightboxIndex]);
+  }, [availabilityModalOpen, lightboxImg, trailMapOpen, currentLightboxIndex]);
 
   // Scrollspy observer & dynamic scroll tracking
   useEffect(() => {
-    const sectionIds = ["home", "about", "rooms", "attractions", "gallery", "contact"];
+    const sectionIds = ["home", "about", "rooms", "activities", "attractions", "gallery", "contact"];
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       setScrollY(currentScrollY);
@@ -273,6 +415,77 @@ export default function SinglePageApp() {
         message: "",
       });
     }, 3500);
+  };
+
+  const handleAvailabilitySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const formatDateFriendly = (dStr: string) => {
+      if (!dStr) return "Flexible";
+      try {
+        const [y, m, d] = dStr.split("-");
+        const date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
+        return date.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+      } catch {
+        return dStr;
+      }
+    };
+
+    const inFormatted = formatDateFriendly(checkInDate);
+    const outFormatted = formatDateFriendly(checkOutDate);
+    const guestFormatted = guestCount
+      ? `${guestCount} ${Number(guestCount) === 1 ? "Guest" : "Guests"}`
+      : "2 Guests";
+
+    const namePart = modalName.trim() ? `👤 Name: ${modalName.trim()}\n` : "";
+    const notePart = modalNote.trim() ? `\n📝 Special Note: ${modalNote.trim()}` : "";
+
+    const message = `Hi Heavens Munnar Holiday Resort, I would like to check room availability:
+
+${namePart}📅 Check-in Date: ${inFormatted}
+📅 Check-out Date: ${outFormatted}
+👥 Number of Guests: ${guestFormatted}${notePart}
+
+Please confirm availability, pool & campfire access, and package details. Thank you!`;
+
+    const waUrl = `https://wa.me/917902832575?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+    setAvailabilityModalOpen(false);
+  };
+
+  const handleRoomEnquirySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const formatDateFriendly = (dStr: string) => {
+      if (!dStr) return "Flexible";
+      try {
+        const [y, m, d] = dStr.split("-");
+        const date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
+        return date.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+      } catch {
+        return dStr;
+      }
+    };
+
+    const inFormatted = formatDateFriendly(enquiryCheckIn);
+    const outFormatted = formatDateFriendly(enquiryCheckOut);
+    const guestFormatted = enquiryGuests
+      ? `${enquiryGuests} ${Number(enquiryGuests) === 1 ? "Guest" : "Guests"}`
+      : "2 Guests";
+
+    const notePart = enquiryNote.trim() ? `\n📝 Special Note: ${enquiryNote.trim()}` : "";
+
+    const message = `Hi Heavens Munnar Holiday Resort, I would like to submit a room enquiry:
+
+👤 Name: ${enquiryName.trim() || "Guest"}
+📅 Check-in Date: ${inFormatted}
+📅 Check-out Date: ${outFormatted}
+👥 Number of Guests: ${guestFormatted}${notePart}
+
+Please confirm room availability, swimming pool & campfire access, and package details. Thank you!`;
+
+    const waUrl = `https://wa.me/917902832575?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -342,6 +555,7 @@ export default function SinglePageApp() {
               { id: "home", label: "Home" },
               { id: "about", label: "About" },
               { id: "rooms", label: "Rooms & Stays" },
+              { id: "activities", label: "Activities" },
               { id: "attractions", label: "Attractions" },
               { id: "gallery", label: "Gallery" },
               { id: "contact", label: "Contact" },
@@ -369,18 +583,16 @@ export default function SinglePageApp() {
 
           {/* Right Action Buttons */}
           <div className="hidden sm:flex items-center gap-3">
-            <a
-              href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20want%20to%20enquire%20about%20Rooms%20and%20Sightseeing%20Packages!"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`font-semibold text-xs uppercase tracking-wider rounded-lg shadow-xs transition-all duration-300 ${
+            <button
+              onClick={() => setAvailabilityModalOpen(true)}
+              className={`font-semibold text-xs uppercase tracking-wider rounded-lg shadow-xs transition-all duration-300 cursor-pointer ${
                 isScrolled
                   ? "px-4 py-1.5 bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black"
                   : "px-5 py-2.5 bg-[#ffb400] hover:bg-[#e6a200] text-black font-bold rounded-xs shadow-sm"
               }`}
             >
-              Book Now
-            </a>
+              Check Availability
+            </button>
           </div>
 
           {/* Mobile Menu Hamburger */}
@@ -408,6 +620,7 @@ export default function SinglePageApp() {
               { id: "home", label: "Home" },
               { id: "about", label: "About" },
               { id: "rooms", label: "Rooms & Stays" },
+              { id: "activities", label: "Activities" },
               { id: "attractions", label: "Attractions" },
               { id: "gallery", label: "Gallery" },
               { id: "contact", label: "Contact" },
@@ -433,18 +646,19 @@ export default function SinglePageApp() {
                 isScrolled ? "border-stone-200" : "border-white/10"
               }`}
             >
-              <a
-                href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20want%20to%20enquire%20about%20Rooms%20and%20Sightseeing%20Packages!"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`w-full py-2.5 font-bold text-center text-xs uppercase tracking-wider rounded-lg transition ${
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setAvailabilityModalOpen(true);
+                }}
+                className={`w-full py-2.5 font-bold text-center text-xs uppercase tracking-wider rounded-lg transition cursor-pointer ${
                   isScrolled
                     ? "bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black"
                     : "bg-[#ffb400] hover:bg-[#e6a200] text-black"
                 }`}
               >
-                Book Now
-              </a>
+                Check Availability
+              </button>
             </div>
           </div>
         )}
@@ -488,24 +702,13 @@ export default function SinglePageApp() {
             Comfortable room stays and customized sightseeing packages across Munnar, cascading waterfalls, tea hills, and scenic mountain destinations.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3.5">
+          <div className="flex items-center justify-center">
             <button
-              onClick={() => scrollToSection("rooms")}
-              className="inline-flex items-center justify-center bg-[#ffb400] hover:bg-[#e6a200] text-black font-bold text-xs sm:text-sm px-7 py-3 rounded-xs shadow-lg transition-all duration-200 uppercase tracking-wider cursor-pointer"
+              onClick={() => setAvailabilityModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2.5 bg-[#ffb400] hover:bg-[#e6a200] text-black font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-lg transition-all duration-200 uppercase tracking-wider cursor-pointer hover:scale-105 active:scale-95"
             >
-              View Rooms & Stays
-            </button>
-            <button
-              onClick={() => scrollToSection("attractions")}
-              className="inline-flex items-center justify-center bg-white/15 hover:bg-white/25 text-white border border-white/40 font-semibold text-xs sm:text-sm px-6 py-3 rounded-xs transition duration-200 uppercase tracking-wider cursor-pointer backdrop-blur-sm"
-            >
-              Top Attractions
-            </button>
-            <button
-              onClick={() => scrollToSection("contact")}
-              className="inline-flex items-center justify-center bg-black/40 hover:bg-black/60 text-white border border-white/20 font-semibold text-xs sm:text-sm px-6 py-3 rounded-xs transition duration-200 uppercase tracking-wider cursor-pointer backdrop-blur-sm"
-            >
-              Book Tours
+              <Calendar className="w-4 h-4 text-black" />
+              <span>Check Availability</span>
             </button>
           </div>
         </div>
@@ -633,17 +836,160 @@ export default function SinglePageApp() {
           SECTION 3: ROOMS & ACCOMMODATIONS SHOWCASE
           ========================================================================= */}
       <RoomsSection
+        onOpenAvailabilityModal={() => setAvailabilityModalOpen(true)}
         onSelectRoomForInquiry={(roomTitle) => {
-          setContactForm((prev) => ({
-            ...prev,
-            message: `Hi, I am interested in reserving the ${roomTitle}. Please let me know the availability, check-in procedure, and special packages for my dates.`,
-          }));
+          setEnquiryNote(`Interested in reserving ${roomTitle}. Please let me know availability, swimming pool & campfire access, and package details.`);
           scrollToSection("contact");
         }}
       />
 
       {/* =========================================================================
-          SECTION 4: ATTRACTIONS (Key Attractions & Field Guide)
+          SECTION 4: ACTIVITIES & ADVENTURE PARKS (Flora & Fauna + Kick & Splash)
+          ========================================================================= */}
+      <section id="activities" className="relative w-full py-16 sm:py-24 bg-white border-t border-stone-200/80">
+        <div className="max-w-7xl mx-auto px-6 sm:px-12">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-14">
+            <div className="max-w-2xl">
+              <div className="flex items-center gap-2 text-[#00a896] text-xs sm:text-sm font-bold uppercase tracking-wider mb-1">
+                <Sparkles className="w-4 h-4 text-[#00a896]" />
+                <span>Featured Experiences · Adimali & Munnar</span>
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-extrabold text-[#111111] tracking-tight">
+                Adventure & Fun Activities
+              </h2>
+              <p className="text-xs sm:text-sm text-[#717171] mt-2 leading-relaxed text-justify">
+                Exciting eco-park wildlife encounters and high-energy adventure sports located in Adimali along Highway 85, just minutes away from Heavens Munnar Holiday Resort.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-stone-100 text-stone-700 font-semibold text-xs border border-stone-200">
+                <MapPin className="w-3.5 h-3.5 text-[#00a896]" />
+                Located in Adimali
+              </span>
+            </div>
+          </div>
+
+          {/* Activities Cards Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
+            {ACTIVITIES.map((act) => (
+              <div
+                key={act.id}
+                className="group bg-[#fbfbf9] rounded-2xl overflow-hidden border border-stone-200/90 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col"
+              >
+                {/* Image Showcase */}
+                <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-stone-900">
+                  <img
+                    src={act.image}
+                    alt={act.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                  
+                  {/* Top Badges */}
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                    <span className="bg-[#12231b]/90 text-[#ffb400] text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md backdrop-blur-md border border-white/10 shadow-xs">
+                      {act.badge}
+                    </span>
+                    <a
+                      href={act.websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-white/90 hover:bg-white text-stone-900 text-[11px] font-semibold px-2 py-0.5 rounded-md backdrop-blur-md transition flex items-center gap-1 shadow-xs"
+                    >
+                      <Globe className="w-3 h-3 text-[#00a896]" />
+                      <span>Official Site</span>
+                      <ExternalLink className="w-2.5 h-2.5 text-stone-500" />
+                    </a>
+                  </div>
+
+                  {/* Bottom Image Overlay Tagline */}
+                  <div className="absolute bottom-3 left-3 right-3 text-white">
+                    <p className="text-[11px] font-semibold text-[#ffb400] uppercase tracking-wider">
+                      {act.tagline}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Content Body */}
+                <div className="p-4 sm:p-5 flex flex-col flex-1">
+                  <div className="flex items-center gap-1.5 text-stone-500 text-[11px] mb-1">
+                    <MapPin className="w-3 h-3 text-[#00a896]" />
+                    <span>{act.location}</span>
+                  </div>
+
+                  <a
+                    href={act.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group-hover:text-[#00a896] transition-colors mb-2 block"
+                  >
+                    <h3 className="text-base sm:text-lg font-extrabold text-[#111111] flex items-center justify-between gap-2">
+                      <span>{act.title}</span>
+                      <ExternalLink className="w-4 h-4 text-stone-400 group-hover:text-[#00a896] shrink-0" />
+                    </h3>
+                  </a>
+
+                  <p className="text-xs text-[#666666] leading-relaxed mb-3.5 text-justify">
+                    {act.desc}
+                  </p>
+
+                  {/* Highlights Grid */}
+                  <div className="grid grid-cols-2 gap-2 mt-auto">
+                    {act.features.map((feat, fIdx) => (
+                      <div
+                        key={fIdx}
+                        className="flex items-center gap-1.5 p-1.5 rounded-lg bg-white border border-stone-200/70 text-[11px] text-stone-700"
+                      >
+                        <Check className="w-3 h-3 text-[#00a896] shrink-0" />
+                        <span className="font-medium truncate">{feat}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Stay & Activities Combo Banner */}
+          <div className="rounded-3xl bg-[#fbfbf9] border border-stone-200/90 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
+            <div className="max-w-xl text-center md:text-left">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#00a896] block mb-1">
+                Stay + Activities Assistance
+              </span>
+              <h4 className="text-lg sm:text-xl font-extrabold text-[#111111] mb-1">
+                Combine Your Room Stay with Adimali Activities
+              </h4>
+              <p className="text-xs text-stone-600 leading-relaxed text-justify">
+                Heavens Munnar Holiday Resort is situated near Valara along Highway 85, making it the ideal base for visiting both Flora & Fauna Eco Park and Kick & Splash Adventure Park. Contact our tour desk to plan your itinerary.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <a
+                href="tel:7902832575"
+                className="px-4 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs uppercase tracking-wider rounded-xl transition flex items-center gap-1.5"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#00a896]" />
+                <span>+91 7902832575</span>
+              </a>
+              <a
+                href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20would%20like%20to%20plan%20a%20stay%20with%20visits%20to%20Flora%20and%20Fauna%20and%20Kick%20and%20Splash!"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-xs flex items-center gap-1.5"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[#ffb400]" />
+                <span>Plan Activity Tour</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          SECTION 5: ATTRACTIONS (Key Attractions & Field Guide)
           ========================================================================= */}
       <section id="attractions" className="relative w-full py-16 sm:py-24 bg-white border-t border-stone-200/80">
         <div className="max-w-7xl mx-auto px-6 sm:px-12">
@@ -782,24 +1128,11 @@ export default function SinglePageApp() {
           {/* Photo Masonry Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-5">
             {GALLERY_PICTURES.map((pic, idx) => (
-              <div
+              <GalleryImageCard
                 key={idx}
+                pic={pic}
                 onClick={() => setLightboxImg(pic.src)}
-                className="group relative h-48 sm:h-64 rounded-2xl overflow-hidden bg-stone-200 cursor-pointer shadow-xs hover:shadow-xl transition-all duration-300"
-              >
-                <img
-                  src={pic.src}
-                  alt={pic.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition duration-500"
-                  loading="lazy"
-                />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 text-white">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#ffb400]">
-                    {pic.tag}
-                  </span>
-                  <p className="text-xs sm:text-sm font-bold">{pic.title}</p>
-                </div>
-              </div>
+              />
             ))}
           </div>
 
@@ -829,78 +1162,136 @@ export default function SinglePageApp() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-16">
-            {/* Left: Contact Form */}
+            {/* Left: Room Enquiry Form */}
             <div className="lg:col-span-7 bg-[#fbfbf9] rounded-3xl border border-stone-200 p-6 sm:p-10 shadow-xs">
-              <h3 className="text-xl font-bold text-[#111111] mb-6">Send a Room & Tour Inquiry</h3>
+              <div className="flex items-center gap-2 text-[#00a896] text-xs font-bold uppercase tracking-wider mb-1">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Room Reservations &amp; Inquiries</span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-[#111111] mb-2 tracking-tight">
+                Send a Room Enquiry
+              </h3>
+              <p className="text-xs text-stone-500 mb-6">
+                Select your dates, number of guests, and any special requests. Submitting will redirect directly to WhatsApp for fast confirmation.
+              </p>
 
-              {contactSuccess ? (
-                <div className="p-8 rounded-2xl bg-emerald-50 border border-emerald-200 text-center text-emerald-800 flex flex-col items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xl">
-                    ✓
-                  </div>
-                  <h4 className="text-lg font-bold">Inquiry Sent Successfully!</h4>
-                  <p className="text-xs text-emerald-700 max-w-sm">
-                    Thank you. Our team will message or call you via WhatsApp shortly to confirm your room stay and sightseeing package details.
-                  </p>
+              <form onSubmit={handleRoomEnquirySubmit} className="flex flex-col gap-4">
+                {/* Full Name */}
+                <div>
+                  <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block mb-1.5">
+                    Your Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={enquiryName}
+                    onChange={(e) => setEnquiryName(e.target.value)}
+                    placeholder="Enter your full name (e.g. Adarsh Nair)"
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white font-medium text-stone-900"
+                  />
                 </div>
-              ) : (
-                <form onSubmit={handleContactSubmit} className="flex flex-col gap-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-bold text-stone-700 block mb-1">Full Name</label>
-                      <input
-                        type="text"
-                        required
-                        value={contactForm.name}
-                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                        placeholder="e.g. Adarsh Nair"
-                        className="w-full px-4 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-black focus:ring-1 focus:ring-black outline-none bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-stone-700 block mb-1">WhatsApp / Phone</label>
-                      <input
-                        type="tel"
-                        required
-                        value={contactForm.phone}
-                        onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                        placeholder="+91 9876543210"
-                        className="w-full px-4 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-black focus:ring-1 focus:ring-black outline-none bg-white"
-                      />
-                    </div>
-                  </div>
 
+                {/* Interactive Visual Calendar Date Selector */}
+                <div>
+                  <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block mb-1.5 flex items-center justify-between">
+                    <span>Select Stay Dates</span>
+                    <span className="text-[11px] font-medium text-[#00a896]">
+                      {enquiryCheckIn && enquiryCheckOut ? `${enquiryCheckIn} to ${enquiryCheckOut}` : "Check-in & Check-out"}
+                    </span>
+                  </label>
+                  <DateRangeCalendar
+                    checkIn={enquiryCheckIn}
+                    checkOut={enquiryCheckOut}
+                    onSelectDates={(inD, outD) => {
+                      setEnquiryCheckIn(inD);
+                      setEnquiryCheckOut(outD);
+                    }}
+                  />
+                </div>
 
-                  <div>
-                    <label className="text-xs font-bold text-stone-700 block mb-1">Special Notes / Group Size</label>
-                    <textarea
-                      rows={4}
+                {/* Number of Guests (Number Input Box with steppers) */}
+                <div>
+                  <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block mb-1.5 flex items-center justify-between">
+                    <span>Number of Guests</span>
+                    <span className="text-[11px] font-medium text-[#00a896]">
+                      {enquiryGuests ? `${enquiryGuests} ${Number(enquiryGuests) === 1 ? "Guest" : "Guests"}` : "Enter guests"}
+                    </span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <div className="absolute left-3.5 pointer-events-none text-stone-400">
+                      <Users className="w-4 h-4 text-stone-500" />
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
                       required
-                      value={contactForm.message}
-                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                      placeholder="Mention expected check-in dates, number of guests, room preference, or sightseeing destinations..."
-                      className="w-full px-4 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-black focus:ring-1 focus:ring-black outline-none bg-white"
+                      value={enquiryGuests}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "") {
+                          setEnquiryGuests("");
+                        } else {
+                          const num = parseInt(val, 10);
+                          if (!isNaN(num) && num >= 1) {
+                            setEnquiryGuests(num);
+                          }
+                        }
+                      }}
+                      placeholder="e.g. 2"
+                      className="w-full pl-10 pr-24 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white font-semibold text-stone-900"
                     />
+                    <div className="absolute right-1.5 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEnquiryGuests((prev) => Math.max(1, (Number(prev) || 1) - 1))}
+                        className="w-7 h-7 rounded-lg bg-stone-200 hover:bg-stone-300 active:scale-95 text-stone-700 flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                        aria-label="Decrease guests"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEnquiryGuests((prev) => Math.min(50, (Number(prev) || 1) + 1))}
+                        className="w-7 h-7 rounded-lg bg-[#12231b] hover:bg-[#ffb400] hover:text-black active:scale-95 text-white flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                        aria-label="Increase guests"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
+                </div>
 
-                  <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                    <button
-                      type="submit"
-                      className="flex-1 py-3.5 bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black font-semibold text-xs tracking-wider uppercase rounded-xl transition cursor-pointer"
-                    >
-                      Submit Room & Tour Inquiry
-                    </button>
-                    <a
-                      href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20want%20to%20book%20rooms%20and%20sightseeing%20packages!"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="sm:w-auto px-6 py-3.5 bg-[#00a896] hover:bg-[#008f80] text-white font-semibold text-xs tracking-wider uppercase rounded-xl transition flex items-center justify-center gap-2"
-                    >
-                      <span>💬 WhatsApp Desk</span>
-                    </a>
-                  </div>
-                </form>
-              )}
+                {/* Special Note */}
+                <div>
+                  <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block mb-1.5">
+                    Special Note / Requests
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={enquiryNote}
+                    onChange={(e) => setEnquiryNote(e.target.value)}
+                    placeholder="Mention room preference, swimming pool / campfire arrangements, arrival time, extra beds, or sightseeing interests..."
+                    className="w-full px-4 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white text-stone-800"
+                  />
+                </div>
+
+                {/* Redirect to WhatsApp CTA Button */}
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    className="w-full py-4 px-6 bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2.5 uppercase tracking-wider transition-all duration-200 cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
+                  >
+                    <MessageSquare className="w-4 h-4 fill-white" />
+                    <span>Send Room Enquiry on WhatsApp</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-stone-500 text-center font-medium">
+                  ⚡ Redirects directly to Heavens Munnar Holiday Resort WhatsApp (+91 7902832575)
+                </p>
+              </form>
             </div>
 
             {/* Right: Basecamp Hotline Information */}
@@ -1096,6 +1487,7 @@ export default function SinglePageApp() {
             <button onClick={() => scrollToSection("home")} className="hover:text-white transition cursor-pointer">Home</button>
             <button onClick={() => scrollToSection("about")} className="hover:text-white transition cursor-pointer">About</button>
             <button onClick={() => scrollToSection("rooms")} className="hover:text-white transition cursor-pointer">Rooms</button>
+            <button onClick={() => scrollToSection("activities")} className="hover:text-white transition cursor-pointer">Activities</button>
             <button onClick={() => scrollToSection("attractions")} className="hover:text-white transition cursor-pointer">Attractions</button>
             <button onClick={() => scrollToSection("gallery")} className="hover:text-white transition cursor-pointer">Gallery</button>
             <button onClick={() => scrollToSection("contact")} className="hover:text-white transition cursor-pointer">Contact</button>
@@ -1240,6 +1632,189 @@ export default function SinglePageApp() {
             <div className="mt-3 text-center text-xs text-stone-500 font-medium">
               Official Highway 85 Guide to the scenic attractions in Adimali & Valara, Idukki.
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          CHECK AVAILABILITY MODAL -> WHATSAPP REDIRECTION
+          ========================================================================= */}
+      {availabilityModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setAvailabilityModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-2xl overflow-hidden animate-in zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top decorative gradient bar */}
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#00a896] via-[#ffb400] to-[#00a896]" />
+
+            {/* Modal Header */}
+            <div className="flex items-start justify-between mb-5 pb-4 border-b border-stone-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#12231b] flex items-center justify-center shadow-sm text-[#ffb400]">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-extrabold tracking-widest text-[#00a896] uppercase">
+                      Direct Reservations Desk
+                    </span>
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-extrabold text-stone-900 tracking-tight">
+                    Check Room Availability
+                  </h3>
+                </div>
+              </div>
+              <button
+                onClick={() => setAvailabilityModalOpen(false)}
+                aria-label="Close modal"
+                className="p-2 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm text-stone-600 mb-5 leading-relaxed">
+              Select your stay dates and number of guests below. Clicking the button will open WhatsApp with your booking details ready to send to our front desk.
+            </p>
+
+            {/* Booking Inquiry Form */}
+            <form onSubmit={handleAvailabilitySubmit} className="space-y-4">
+              {/* Full Name */}
+              <div>
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                  Your Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={modalName}
+                  onChange={(e) => setModalName(e.target.value)}
+                  placeholder="Enter your name (e.g. Adarsh Nair)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-xs sm:text-sm font-medium bg-stone-50/50 outline-none transition"
+                />
+              </div>
+
+              {/* Interactive Visual Calendar Date Selector */}
+              <div>
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                  <span>Select Stay Dates</span>
+                  <span className="text-[11px] font-medium text-[#00a896]">
+                    {checkInDate && checkOutDate ? `${checkInDate} to ${checkOutDate}` : "Check-in & Check-out"}
+                  </span>
+                </label>
+                <DateRangeCalendar
+                  checkIn={checkInDate}
+                  checkOut={checkOutDate}
+                  onSelectDates={(inD, outD) => {
+                    setCheckInDate(inD);
+                    setCheckOutDate(outD);
+                  }}
+                />
+              </div>
+
+              {/* Number of Guests (Number Input Box) */}
+              <div>
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                  <span>Number of Guests</span>
+                  <span className="text-[11px] font-medium text-[#00a896]">
+                    {guestCount ? `${guestCount} ${Number(guestCount) === 1 ? "Guest" : "Guests"}` : "Enter guests"}
+                  </span>
+                </label>
+                <div className="relative flex items-center">
+                  <div className="absolute left-3.5 pointer-events-none text-stone-400">
+                    <Users className="w-4 h-4 text-stone-500" />
+                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    value={guestCount}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "") {
+                        setGuestCount("");
+                      } else {
+                        const num = parseInt(val, 10);
+                        if (!isNaN(num) && num >= 1) {
+                          setGuestCount(num);
+                        }
+                      }
+                    }}
+                    placeholder="Enter number of guests"
+                    className="w-full pl-10 pr-24 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-xs sm:text-sm font-semibold bg-stone-50/50 outline-none transition"
+                  />
+                  {/* Step Buttons for easy tapping/clicking */}
+                  <div className="absolute right-1.5 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setGuestCount((prev) => Math.max(1, (Number(prev) || 1) - 1))}
+                      className="w-7 h-7 rounded-lg bg-stone-200 hover:bg-stone-300 active:scale-95 text-stone-700 flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                      aria-label="Decrease guests"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGuestCount((prev) => Math.min(50, (Number(prev) || 1) + 1))}
+                      className="w-7 h-7 rounded-lg bg-[#12231b] hover:bg-[#ffb400] hover:text-black active:scale-95 text-white flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                      aria-label="Increase guests"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Special Note */}
+              <div>
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                  Special Note / Requests
+                </label>
+                <textarea
+                  rows={2}
+                  value={modalNote}
+                  onChange={(e) => setModalNote(e.target.value)}
+                  placeholder="Mention room preference, pool/campfire plans, or questions..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-xs sm:text-sm font-medium bg-stone-50/50 outline-none transition"
+                />
+              </div>
+
+              {/* Amenities included highlight pill */}
+              <div className="bg-[#12231b]/5 rounded-2xl p-3 border border-stone-200/60">
+                <div className="text-[11px] font-semibold text-stone-700 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="flex items-center gap-1 text-[#00a896]">
+                    <Check className="w-3.5 h-3.5" /> Mountain Valley View
+                  </span>
+                  <span className="flex items-center gap-1 text-[#00a896]">
+                    <Check className="w-3.5 h-3.5" /> Swimming Pool Access
+                  </span>
+                  <span className="flex items-center gap-1 text-[#00a896]">
+                    <Check className="w-3.5 h-3.5" /> Evening Campfire
+                  </span>
+                </div>
+              </div>
+
+              {/* Submit to WhatsApp Button */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  className="w-full py-3.5 px-5 bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2.5 transition-all duration-200 uppercase tracking-wider cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <MessageSquare className="w-4 h-4 fill-white" />
+                  <span>Check Availability on WhatsApp</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-[11px] text-stone-500 text-center font-medium">
+                ⚡ Instant WhatsApp confirmation directly with Heavens Munnar Resort team.
+              </p>
+            </form>
           </div>
         </div>
       )}

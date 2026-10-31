@@ -19,6 +19,7 @@ import {
 
 interface RoomsSectionProps {
   onSelectRoomForInquiry?: (service: string) => void;
+  onOpenAvailabilityModal?: () => void;
 }
 
 const TOUR_PHOTOS = [
@@ -38,14 +39,19 @@ const FACILITIES = [
     desc: "Well-maintained rooms with quality bedding, fresh linens, and tranquil surroundings.",
   },
   {
-    icon: ShowerHead,
-    title: "24/7 Hot Water Geyser",
-    desc: "Attached private bathrooms with 24-hour instant hot water showers.",
-  },
-  {
     icon: Waves,
     title: "Swimming Pool",
     desc: "Clean and refreshing swimming pool facility available for all guests.",
+  },
+  {
+    icon: Flame,
+    title: "Evening Campfire & Sit-Out",
+    desc: "Warm evening campfire setup with outdoor seating to unwind under the starry mountain skies.",
+  },
+  {
+    icon: ShowerHead,
+    title: "24/7 Hot Water Geyser",
+    desc: "Attached private bathrooms with 24-hour instant hot water showers.",
   },
   {
     icon: Mountain,
@@ -63,18 +69,13 @@ const FACILITIES = [
     desc: "Safe and spacious parking along Highway 85 for cars, traveler tempos, and bikes.",
   },
   {
-    icon: Flame,
-    title: "Campfire & Sit-Out",
-    desc: "Outdoor seating and evening campfire sessions for relaxing mountain nights.",
-  },
-  {
     icon: Compass,
     title: "Munnar Sightseeing Desk",
     desc: "Assistance with Munnar day tours, waterfalls visits, and 4x4 open jeep safaris.",
   },
 ];
 
-export default function RoomsSection({ onSelectRoomForInquiry }: RoomsSectionProps) {
+export default function RoomsSection({ onSelectRoomForInquiry, onOpenAvailabilityModal }: RoomsSectionProps) {
   const [activePhoto, setActivePhoto] = useState<string | null>(null);
 
   return (
@@ -91,20 +92,54 @@ export default function RoomsSection({ onSelectRoomForInquiry }: RoomsSectionPro
               Rooms Tour
             </h2>
             <p className="text-xs sm:text-sm text-[#717171] mt-2 leading-relaxed text-justify">
-              Take a visual tour of our clean, comfortable, and well-maintained rooms. Equipped with attached private bathrooms, 24/7 hot water, and scenic mountain surroundings in Valara along Highway 85.
+              Take a visual tour of our clean, comfortable, and well-maintained rooms. Equipped with attached private bathrooms, 24/7 hot water, swimming pool access, evening campfire facility, and scenic mountain surroundings in Valara along Highway 85.
             </p>
+
+            {/* Quick Inclusions Badges */}
+            <div className="flex flex-wrap items-center gap-2 mt-4">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-stone-200 text-[11px] font-semibold text-stone-700 shadow-2xs">
+                <Bed className="w-3.5 h-3.5 text-[#00a896]" />
+                Cozy Rooms
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-stone-200 text-[11px] font-semibold text-stone-700 shadow-2xs">
+                <Waves className="w-3.5 h-3.5 text-[#00a896]" />
+                Swimming Pool
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-stone-200 text-[11px] font-semibold text-stone-700 shadow-2xs">
+                <Flame className="w-3.5 h-3.5 text-[#ffb400]" />
+                Evening Campfire
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-stone-200 text-[11px] font-semibold text-stone-700 shadow-2xs">
+                <ShowerHead className="w-3.5 h-3.5 text-[#00a896]" />
+                24/7 Hot Water
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-stone-200 text-[11px] font-semibold text-stone-700 shadow-2xs">
+                <Car className="w-3.5 h-3.5 text-[#00a896]" />
+                Highway 85 Parking
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <a
-              href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20would%20like%20to%20inquire%20about%20Room%20availability!"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-5 py-2.5 bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black font-bold text-xs uppercase tracking-wider rounded-xs transition shadow-sm flex items-center gap-2"
-            >
-              <MessageSquare className="w-4 h-4 text-[#ffb400]" />
-              <span>Check Availability</span>
-            </a>
+            {onOpenAvailabilityModal ? (
+              <button
+                onClick={onOpenAvailabilityModal}
+                className="px-5 py-2.5 bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black font-bold text-xs uppercase tracking-wider rounded-xs transition shadow-sm flex items-center gap-2 cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4 text-[#ffb400]" />
+                <span>Check Availability</span>
+              </button>
+            ) : (
+              <a
+                href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20would%20like%20to%20inquire%20about%20Room,%20Pool,%20and%20Campfire%20availability!"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black font-bold text-xs uppercase tracking-wider rounded-xs transition shadow-sm flex items-center gap-2"
+              >
+                <MessageSquare className="w-4 h-4 text-[#ffb400]" />
+                <span>Check Availability</span>
+              </a>
+            )}
           </div>
         </div>
 
@@ -173,7 +208,7 @@ export default function RoomsSection({ onSelectRoomForInquiry }: RoomsSectionPro
                 Planning your stay at Heavens Munnar?
               </h5>
               <p className="text-xs text-stone-500 text-justify">
-                Contact our reception desk directly for room bookings, dates check, and sightseeing assistance.
+                Contact our reception desk directly for room bookings, swimming pool access, evening campfire sessions, and sightseeing assistance.
               </p>
             </div>
 
@@ -185,15 +220,25 @@ export default function RoomsSection({ onSelectRoomForInquiry }: RoomsSectionPro
                 <Phone className="w-3.5 h-3.5 text-[#00a896]" />
                 <span>+91 7902832575</span>
               </a>
-              <a
-                href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20would%20like%20to%20inquire%20about%20Room%20availability!"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-2.5 bg-[#00a896] hover:bg-[#008f80] text-white font-bold text-xs uppercase tracking-wider rounded-lg transition flex items-center gap-1.5 shadow-sm"
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>WhatsApp Desk</span>
-              </a>
+              {onOpenAvailabilityModal ? (
+                <button
+                  onClick={onOpenAvailabilityModal}
+                  className="px-5 py-2.5 bg-[#00a896] hover:bg-[#008f80] text-white font-bold text-xs uppercase tracking-wider rounded-lg transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Check Availability</span>
+                </button>
+              ) : (
+                <a
+                  href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20would%20like%20to%20inquire%20about%20Room,%20Pool,%20and%20Campfire%20availability!"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-2.5 bg-[#00a896] hover:bg-[#008f80] text-white font-bold text-xs uppercase tracking-wider rounded-lg transition flex items-center gap-1.5 shadow-sm"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>WhatsApp Desk</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
