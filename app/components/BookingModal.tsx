@@ -30,7 +30,7 @@ export default function BookingModal({ stay, onClose }: BookingModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in overflow-y-auto">
       <div
-        className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-stone-200 my-8 animate-in zoom-in-95"
+        className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto border border-stone-200 my-4 sm:my-8 animate-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -45,7 +45,8 @@ export default function BookingModal({ stay, onClose }: BookingModalProps) {
         <div className="relative h-64 sm:h-72 w-full bg-stone-900">
           <img
             src={stay.images[0]}
-            alt={stay.location}
+            alt={`${stay.type} in ${stay.location} - Heavens Munnar Accommodation`}
+            decoding="async"
             className="w-full h-full object-cover"
           />
           {stay.adventureBadge && (

@@ -23,7 +23,9 @@ export default function NewsletterBanner() {
         <div className="w-full md:w-2/5 h-56 sm:h-64 rounded-2xl overflow-hidden shrink-0 bg-stone-200 shadow-sm">
           <img
             src="/galary/jeep.webp"
-            alt="Idukki Offroad 4x4 Trail"
+            alt="Heavens Munnar Off-Road 4x4 Jeep Expedition Trail"
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover"
           />
         </div>

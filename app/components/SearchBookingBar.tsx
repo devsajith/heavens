@@ -66,7 +66,7 @@ export default function SearchBookingBar({ onSearch }: SearchBookingBarProps) {
 
           {/* Location Dropdown */}
           {activeDropdown === "where" && (
-            <div className="absolute top-full left-0 mt-3 w-72 bg-white rounded-2xl shadow-xl border border-stone-200 p-3 z-50 text-stone-900 animate-in fade-in slide-in-from-top-2">
+            <div className="absolute top-full left-0 mt-3 w-full sm:w-72 max-w-[calc(100vw-32px)] bg-white rounded-2xl shadow-xl border border-stone-200 p-3 z-50 text-stone-900 animate-in fade-in slide-in-from-top-2">
               <div className="text-[10px] font-bold text-stone-400 mb-2 px-2 uppercase tracking-wider">
                 Idukki Adventure Trails
               </div>
@@ -111,7 +111,7 @@ export default function SearchBookingBar({ onSearch }: SearchBookingBarProps) {
           </div>
 
           {activeDropdown === "stayType" && (
-            <div className="absolute top-full left-0 mt-3 w-72 bg-white rounded-2xl shadow-xl border border-stone-200 p-3 z-50 text-stone-900 animate-in fade-in slide-in-from-top-2">
+            <div className="absolute top-full left-0 mt-3 w-full sm:w-72 max-w-[calc(100vw-32px)] bg-white rounded-2xl shadow-xl border border-stone-200 p-3 z-50 text-stone-900 animate-in fade-in slide-in-from-top-2">
               <div className="text-[10px] font-bold text-stone-400 mb-2 px-2 uppercase tracking-wider">
                 Select Activity / Stay
               </div>
@@ -156,7 +156,7 @@ export default function SearchBookingBar({ onSearch }: SearchBookingBarProps) {
           </div>
 
           {activeDropdown === "guests" && (
-            <div className="absolute top-full right-0 mt-3 w-64 bg-white rounded-2xl shadow-xl border border-stone-200 p-4 z-50 text-stone-900">
+            <div className="absolute top-full right-0 mt-3 w-full sm:w-64 max-w-[calc(100vw-32px)] bg-white rounded-2xl shadow-xl border border-stone-200 p-4 z-50 text-stone-900 animate-in fade-in slide-in-from-top-2">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-stone-700">Explorers Count</span>
                 <div className="flex items-center gap-3">

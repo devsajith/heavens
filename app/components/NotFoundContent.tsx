@@ -75,7 +75,7 @@ export default function NotFoundContent() {
           <div className="absolute inset-0 z-0">
             <Image
               src="/explore/valaraView.webp"
-              alt="Misty Munnar hills"
+              alt="Misty Munnar hills and tea valleys at Heavens Munnar Holiday Resort"
               fill
               priority
               className="object-cover object-center opacity-25 filter blur-[1px] scale-105"

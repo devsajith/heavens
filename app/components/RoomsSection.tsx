@@ -154,6 +154,8 @@ export default function RoomsSection({ onSelectRoomForInquiry, onOpenAvailabilit
               <img
                 src={photo.src}
                 alt={photo.alt}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
@@ -254,13 +256,15 @@ export default function RoomsSection({ onSelectRoomForInquiry, onOpenAvailabilit
         >
           <button
             onClick={() => setActivePhoto(null)}
-            className="absolute top-5 right-5 p-3 rounded-full bg-white/10 text-white hover:bg-white/20 transition cursor-pointer"
+            aria-label="Close photo view"
+            className="absolute top-4 right-4 z-10 min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-full bg-black/60 text-white hover:bg-black/90 transition cursor-pointer"
           >
             <X className="w-6 h-6" />
           </button>
           <img
             src={activePhoto}
-            alt="Enlarged view"
+            alt={TOUR_PHOTOS.find((p) => p.src === activePhoto)?.alt || "Heavens Munnar Resort Room & Facility Tour Enlarged Photo"}
+            decoding="async"
             className="max-h-[85vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           />

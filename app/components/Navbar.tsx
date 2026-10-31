@@ -30,7 +30,9 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-stone-300 shadow-2xs group-hover:scale-105 transition-transform bg-stone-100">
             <img
               src="/logo.jpg"
-              alt="HEAVENS Idukki Logo"
+              alt="HEAVENS Munnar Holiday Resort Official Logo"
+              loading="eager"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>
@@ -98,11 +100,11 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
           </a>
         </div>
 
-        {/* Mobile Hamburger Toggle */}
+        {/* Mobile Hamburger Toggle with 44px+ touch target */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label="Toggle navigation menu"
-          className="lg:hidden p-2 rounded-xl bg-stone-100 border border-stone-200 text-stone-700"
+          className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-xl bg-stone-100 border border-stone-200 text-stone-700 active:bg-stone-200 transition"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -110,7 +112,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden mt-3 pt-3 border-t border-stone-200 flex flex-col gap-2 pb-2 animate-in fade-in slide-in-from-top-2">
+        <div className="lg:hidden mt-3 pt-3 border-t border-stone-200 flex flex-col gap-1.5 pb-2 animate-in fade-in slide-in-from-top-2">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -118,7 +120,7 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`px-3 py-2 rounded-xl text-sm font-semibold flex items-center justify-between transition ${
+                className={`min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition ${
                   isActive
                     ? "bg-stone-200/80 text-stone-950 font-black"
                     : "text-stone-700 hover:bg-stone-100"
@@ -138,13 +140,13 @@ export default function Navbar({ onOpenAuth }: NavbarProps) {
               href="https://wa.me/917902832575?text=Hi%20HEAVENS%20Idukki,%20I%20am%20interested%20in%20booking%204x4%20Off-Road%20Jeep%20Safari%20and%20Stay!"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-center py-2.5 px-4 text-xs font-bold text-white bg-[#16241c] hover:bg-[#25392d] rounded-xl shadow-xs"
+              className="min-h-[44px] flex items-center justify-center py-2.5 px-4 text-xs font-bold text-white bg-[#16241c] hover:bg-[#25392d] active:scale-98 rounded-xl shadow-xs"
             >
               Book 4x4 Safari on WhatsApp
             </a>
             <a
               href="tel:7902832575"
-              className="text-center py-2 text-xs font-semibold text-stone-600"
+              className="min-h-[44px] flex items-center justify-center py-2 text-xs font-semibold text-stone-600 hover:text-stone-900"
             >
               Call Safari Desk: +91 7902832575
             </a>

@@ -14,6 +14,8 @@ export default function Footer() {
                 <img
                   src="/logo.jpg"
                   alt="Heavens Munnar Holiday Resort Logo"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -39,12 +41,12 @@ export default function Footer() {
 
           {/* Navigation Column */}
           <div className="flex flex-col gap-2.5">
-            <h4 className="font-bold text-stone-200 text-xs uppercase tracking-wider">Rooms & Packages</h4>
-            <Link href="#contact" className="hover:text-white transition">Standard & Deluxe Rooms</Link>
-            <Link href="#explore" className="hover:text-white transition">Munnar Sightseeing Packages</Link>
-            <Link href="#explore" className="hover:text-white transition">Waterfall Day Tours</Link>
-            <Link href="#contact" className="hover:text-white transition">Room + Sightseeing Combos</Link>
-            <Link href="#gallery" className="hover:text-white transition">Photo Gallery</Link>
+            <h4 className="font-bold text-stone-200 text-xs uppercase tracking-wider">Quick Links</h4>
+            <Link href="/#rooms" className="hover:text-white transition">Standard &amp; Deluxe Rooms</Link>
+            <Link href="/#explore" className="hover:text-white transition">Munnar Sightseeing Packages</Link>
+            <Link href="/#explore" className="hover:text-white transition">Waterfall Day Tours</Link>
+            <Link href="/privacy-policy" className="hover:text-white text-stone-300 transition">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-white text-stone-300 transition">Terms and Conditions</Link>
           </div>
 
           {/* Attractions Column */}
@@ -83,14 +85,18 @@ export default function Footer() {
         </div>
 
         {/* Bottom Copyright & Legal Links */}
-        <div className="pt-8 mt-10 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-stone-500 text-xs">
+        <div className="pt-8 mt-10 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-stone-400 text-xs">
           <div>© {new Date().getFullYear()} Heavens Munnar Holiday Resort. All rights reserved.</div>
-          <div className="flex items-center gap-4">
-            <Link href="#contact" className="hover:text-stone-300 transition">Book Rooms</Link>
-            <span>·</span>
-            <Link href="#explore" className="hover:text-stone-300 transition">Sightseeing Packages</Link>
-            <span>·</span>
-            <Link href="#contact" className="hover:text-stone-300 transition">Directions</Link>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 font-medium">
+            <Link href="/privacy-policy" className="text-stone-300 hover:text-white hover:underline transition">Privacy Policy</Link>
+            <span className="text-stone-600">·</span>
+            <Link href="/terms" className="text-stone-300 hover:text-white hover:underline transition">Terms and Conditions</Link>
+            <span className="text-stone-600">·</span>
+            <Link href="/#rooms" className="text-stone-400 hover:text-white transition">Rooms</Link>
+            <span className="text-stone-600">·</span>
+            <Link href="/#explore" className="text-stone-400 hover:text-white transition">Sightseeing</Link>
+            <span className="text-stone-600">·</span>
+            <Link href="/#contact" className="text-stone-400 hover:text-white transition">Directions</Link>
           </div>
         </div>
       </div>

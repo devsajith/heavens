@@ -116,7 +116,9 @@ export default function AdventureShowcase() {
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200">
                 <img
                   src={adv.image}
-                  alt={adv.title}
+                  alt={`${adv.title} - 4x4 Adventure and Safari in Munnar Idukki`}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />

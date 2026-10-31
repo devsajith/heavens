@@ -13,7 +13,9 @@ export default function HeroBanner({ onExploreClick }: HeroBannerProps) {
       <div className="absolute inset-0 z-0">
         <img
           src="/galary/jeep.webp"
-          alt="HEAVENS Idukki 4x4 Off-Road Jeep Safari"
+          alt="HEAVENS Munnar 4x4 Off-Road Jeep Safari in Misty Western Ghats Mountains"
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover object-center scale-102 filter brightness-[0.68] contrast-[1.08]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#111c15] via-[#111c15]/65 to-black/35" />

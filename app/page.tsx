@@ -253,10 +253,13 @@ function GalleryImageCard({
         </div>
       )}
 
-      {/* Actual Image */}
+      {/* Actual Image with Native Lazy Loading & Async Decoding */}
       <img
         src={pic.src}
-        alt={pic.title}
+        alt={`${pic.title} - Heavens Munnar Holiday Resort`}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setIsLoading(false)}
         className={`w-full h-full object-cover group-hover:scale-110 transition-all duration-700 ${
           isLoading ? "opacity-0 scale-95" : "opacity-100 scale-100"
         }`}
@@ -295,8 +298,11 @@ export default function SinglePageApp() {
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [scrollY, setScrollY] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const heroBgRef = useRef<HTMLDivElement>(null);
+  const heroContentRef = useRef<HTMLDivElement>(null);
 
   // Initialize dates on client side to avoid hydration mismatches
   useEffect(() => {
@@ -363,31 +369,76 @@ export default function SinglePageApp() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [availabilityModalOpen, lightboxImg, trailMapOpen, currentLightboxIndex]);
 
-  // Scrollspy observer & dynamic scroll tracking
+  // Prevent background body scrolling when mobile menu or modals are open
+  useEffect(() => {
+    if (mobileMenuOpen || availabilityModalOpen || trailMapOpen || Boolean(lightboxImg)) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen, availabilityModalOpen, trailMapOpen, lightboxImg]);
+
+  // High-performance requestAnimationFrame scroll listener & throttled scrollspy
   useEffect(() => {
     const sectionIds = ["home", "about", "rooms", "activities", "attractions", "gallery", "contact"];
+    let ticking = false;
+    let lastSectionCheck = 0;
+
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setScrollY(currentScrollY);
-      setIsScrolled(currentScrollY > 40);
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentScrollY = window.scrollY;
 
-      // Track total document scroll percentage (0 - 100%)
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (docHeight > 0) {
-        setScrollProgress(Math.min(100, Math.max(0, (currentScrollY / docHeight) * 100)));
-      }
-
-      const scrollPosition = currentScrollY + 200;
-      for (const id of sectionIds) {
-        const el = document.getElementById(id);
-        if (el) {
-          const top = el.offsetTop;
-          const height = el.offsetHeight;
-          if (scrollPosition >= top && scrollPosition < top + height) {
-            setActiveSection(id);
-            break;
+          // Direct DOM updates for progress bar & hero parallax (zero React re-renders)
+          if (progressBarRef.current) {
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            if (docHeight > 0) {
+              const progress = Math.min(100, Math.max(0, (currentScrollY / docHeight) * 100));
+              progressBarRef.current.style.width = `${progress}%`;
+            }
           }
-        }
+
+          if (currentScrollY < 850) {
+            if (heroBgRef.current) {
+              heroBgRef.current.style.transform = `translate3d(0, ${currentScrollY * 0.3}px, 0)`;
+            }
+            if (heroContentRef.current) {
+              heroContentRef.current.style.transform = `translate3d(0, ${currentScrollY * 0.12}px, 0)`;
+              heroContentRef.current.style.opacity = `${Math.max(0, 1 - currentScrollY / 650)}`;
+            }
+          }
+
+          // State updates ONLY when crossing threshold boundaries (no continuous re-rendering)
+          const scrolled = currentScrollY > 40;
+          setIsScrolled((prev) => (prev !== scrolled ? scrolled : prev));
+
+          const showTop = currentScrollY > 400;
+          setShowScrollTop((prev) => (prev !== showTop ? showTop : prev));
+
+          // Throttled scrollspy section detection (max once every 120ms to prevent layout thrashing)
+          const now = Date.now();
+          if (now - lastSectionCheck > 120) {
+            lastSectionCheck = now;
+            const scrollPosition = currentScrollY + 200;
+            for (const id of sectionIds) {
+              const el = document.getElementById(id);
+              if (el) {
+                const top = el.offsetTop;
+                const height = el.offsetHeight;
+                if (scrollPosition >= top && scrollPosition < top + height) {
+                  setActiveSection((prev) => (prev !== id ? id : prev));
+                  break;
+                }
+              }
+            }
+          }
+
+          ticking = false;
+        });
+        ticking = true;
       }
     };
 
@@ -489,12 +540,13 @@ Please confirm room availability, swimming pool & campfire access, and package d
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#222222] font-sans antialiased selection:bg-[#ffb400]/30 selection:text-black">
+    <div className="min-h-screen bg-white text-[#222222] font-sans antialiased selection:bg-[#ffb400]/30 selection:text-black pb-16 sm:pb-0">
       {/* Dynamic Top Scroll Progress Indicator */}
       <div className="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-transparent pointer-events-none">
         <div
+          ref={progressBarRef}
           className="h-full bg-gradient-to-r from-[#00a896] via-[#ffb400] to-[#ffb400] transition-all duration-75 ease-out shadow-xs"
-          style={{ width: `${scrollProgress}%` }}
+          style={{ width: "0%" }}
         />
       </div>
 
@@ -523,6 +575,8 @@ Please confirm room availability, swimming pool & campfire access, and package d
             <img
               src="/galary/logo.webp"
               alt="Heavens Munnar Holiday Resort Logo"
+              loading="eager"
+              decoding="async"
               className={`w-auto object-contain drop-shadow-xs rounded-md transition-all duration-300 ${
                 isScrolled ? "h-8 sm:h-9" : "h-11 sm:h-12"
               }`}
@@ -595,72 +649,106 @@ Please confirm room availability, swimming pool & campfire access, and package d
             </button>
           </div>
 
-          {/* Mobile Menu Hamburger */}
+          {/* Mobile Menu Hamburger with 44px+ touch target */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
-            className={`lg:hidden p-1.5 transition cursor-pointer ${
-              isScrolled ? "text-stone-800 hover:text-black" : "text-white hover:text-[#ffb400]"
+            className={`lg:hidden p-2.5 rounded-xl transition cursor-pointer flex items-center justify-center min-w-[44px] min-h-[44px] ${
+              isScrolled 
+                ? "text-stone-800 hover:text-black hover:bg-stone-100" 
+                : "text-white hover:text-[#ffb400] hover:bg-white/10"
             }`}
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
 
-        {/* Mobile Navigation Drawer */}
+        {/* Mobile Navigation Drawer & Backdrop */}
         {mobileMenuOpen && (
-          <div
-            className={`lg:hidden px-6 py-4 flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 border-t ${
-              isScrolled
-                ? "bg-white/98 text-stone-800 border-stone-200 shadow-xl"
-                : "bg-[#12231b] text-white border-white/10 shadow-xl"
-            }`}
-          >
-            {[
-              { id: "home", label: "Home" },
-              { id: "about", label: "About" },
-              { id: "rooms", label: "Rooms & Stays" },
-              { id: "activities", label: "Activities" },
-              { id: "attractions", label: "Attractions" },
-              { id: "gallery", label: "Gallery" },
-              { id: "contact", label: "Contact" },
-            ].map((nav) => (
-              <button
-                key={nav.id}
-                onClick={() => scrollToSection(nav.id)}
-                className={`py-2 text-left text-sm font-semibold tracking-wide transition ${
-                  activeSection === nav.id
-                    ? isScrolled
-                      ? "text-[#00a896] font-bold"
-                      : "text-[#ffb400] font-bold"
-                    : isScrolled
-                    ? "text-stone-700 hover:text-black"
-                    : "text-white/80 hover:text-white"
-                }`}
-              >
-                {nav.label}
-              </button>
-            ))}
+          <>
             <div
-              className={`pt-3 border-t flex flex-col gap-2 ${
-                isScrolled ? "border-stone-200" : "border-white/10"
+              className="fixed inset-0 top-[60px] sm:top-[80px] bg-black/60 backdrop-blur-xs z-40 lg:hidden animate-in fade-in"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <div
+              className={`relative z-50 lg:hidden px-5 py-5 flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-2 border-t max-h-[82vh] overflow-y-auto ${
+                isScrolled
+                  ? "bg-white/98 text-stone-900 border-stone-200 shadow-2xl"
+                  : "bg-[#12231b] text-white border-white/10 shadow-2xl"
               }`}
             >
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setAvailabilityModalOpen(true);
-                }}
-                className={`w-full py-2.5 font-bold text-center text-xs uppercase tracking-wider rounded-lg transition cursor-pointer ${
-                  isScrolled
-                    ? "bg-[#12231b] hover:bg-[#ffb400] text-white hover:text-black"
-                    : "bg-[#ffb400] hover:bg-[#e6a200] text-black"
+              {[
+                { id: "home", label: "Home" },
+                { id: "about", label: "About Resort" },
+                { id: "rooms", label: "Rooms & Suites" },
+                { id: "activities", label: "Adventures & Activities" },
+                { id: "attractions", label: "Attractions & Sights" },
+                { id: "gallery", label: "Resort Gallery" },
+                { id: "contact", label: "Contact & Desk" },
+              ].map((nav) => {
+                const isActive = activeSection === nav.id;
+                return (
+                  <button
+                    key={nav.id}
+                    onClick={() => scrollToSection(nav.id)}
+                    className={`min-h-[44px] px-3.5 py-2.5 rounded-xl text-left text-sm font-bold tracking-wide transition flex items-center justify-between ${
+                      isActive
+                        ? isScrolled
+                          ? "bg-[#00a896]/10 text-[#00a896]"
+                          : "bg-[#ffb400]/15 text-[#ffb400]"
+                        : isScrolled
+                        ? "text-stone-700 hover:bg-stone-100"
+                        : "text-stone-200 hover:bg-white/5"
+                    }`}
+                  >
+                    <span>{nav.label}</span>
+                    <ChevronRight className="w-4 h-4 opacity-50" />
+                  </button>
+                );
+              })}
+
+              {/* Direct Touch Actions */}
+              <div
+                className={`pt-3 mt-1 border-t flex flex-col gap-2.5 ${
+                  isScrolled ? "border-stone-200" : "border-white/10"
                 }`}
               >
-                Check Availability
-              </button>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setAvailabilityModalOpen(true);
+                  }}
+                  className="w-full min-h-[44px] py-3 font-extrabold text-center text-xs uppercase tracking-wider rounded-xl transition cursor-pointer bg-[#ffb400] hover:bg-[#e6a200] text-black shadow-md flex items-center justify-center gap-2"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Check Availability</span>
+                </button>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <a
+                    href="tel:7902832575"
+                    className={`min-h-[44px] py-2.5 px-3 rounded-xl text-center text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
+                      isScrolled
+                        ? "border-stone-300 text-stone-800 hover:bg-stone-100"
+                        : "border-white/20 text-white hover:bg-white/10"
+                    }`}
+                  >
+                    <Phone className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Call Hotline</span>
+                  </a>
+                  <a
+                    href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20would%20like%20to%20inquire%20about%20a%20stay"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] py-2.5 px-3 rounded-xl text-center text-xs font-bold flex items-center justify-center gap-1.5 bg-[#25D366] text-white hover:bg-[#20bd5a] transition"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 fill-white" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </header>
 
@@ -673,14 +761,14 @@ Please confirm room availability, swimming pool & campfire access, and package d
       >
         {/* Hero Background Image - Full View & Parallax Scroll Effect */}
         <div 
+          ref={heroBgRef}
           className="absolute inset-0 z-0 will-change-transform"
-          style={{
-            transform: `translate3d(0, ${scrollY * 0.3}px, 0)`,
-          }}
         >
           <img
             src="/galary/jeep.webp"
-            alt="Heavens Munnar Holiday Resort"
+            alt="Heavens Munnar 4x4 Off-Road Safari Jeep on misty mountain terrain"
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-black/65" />
@@ -688,28 +776,32 @@ Please confirm room availability, swimming pool & campfire access, and package d
 
         {/* Hero Content - Centered & Gently Floats on Scroll */}
         <div 
-          className="relative z-20 max-w-4xl mx-auto text-center flex flex-col items-center my-auto px-6 py-6 will-change-transform transition-opacity duration-75"
-          style={{
-            transform: `translate3d(0, ${scrollY * 0.12}px, 0)`,
-            opacity: Math.max(0, 1 - scrollY / 650),
-          }}
+          ref={heroContentRef}
+          className="relative z-20 max-w-4xl mx-auto text-center flex flex-col items-center my-auto px-4 sm:px-6 py-6 will-change-transform transition-opacity duration-75"
         >
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] mb-4 drop-shadow-lg">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.15] mb-3 sm:mb-4 drop-shadow-lg">
             Heavens Munnar Holiday Resort
           </h1>
 
-          <p className="text-xs sm:text-sm md:text-base text-white/90 max-w-xl mx-auto mb-6 font-light tracking-wide drop-shadow-md text-justify">
+          <p className="text-xs sm:text-sm md:text-base text-white/90 max-w-xl mx-auto mb-6 font-light tracking-wide drop-shadow-md text-center sm:text-justify">
             Comfortable room stays and customized sightseeing packages across Munnar, cascading waterfalls, tea hills, and scenic mountain destinations.
           </p>
 
-          <div className="flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
             <button
               onClick={() => setAvailabilityModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2.5 bg-[#ffb400] hover:bg-[#e6a200] text-black font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-lg transition-all duration-200 uppercase tracking-wider cursor-pointer hover:scale-105 active:scale-95"
+              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 bg-[#ffb400] hover:bg-[#e6a200] text-black font-extrabold text-xs sm:text-sm px-8 py-3.5 rounded-xl shadow-lg transition-all duration-200 uppercase tracking-wider cursor-pointer hover:scale-105 active:scale-95"
             >
               <Calendar className="w-4 h-4 text-black" />
               <span>Check Availability</span>
             </button>
+            <a
+              href="tel:7902832575"
+              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs sm:text-sm px-6 py-3 rounded-xl backdrop-blur-md transition-all duration-200 cursor-pointer"
+            >
+              <Phone className="w-4 h-4 text-amber-300" />
+              <span>Call Front Desk</span>
+            </a>
           </div>
         </div>
 
@@ -770,7 +862,9 @@ Please confirm room availability, swimming pool & campfire access, and package d
               <div className="relative rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
                 <img
                   src="/galary/gal4.webp"
-                  alt="Traveller overlooking scenic Munnar mountains"
+                  alt="Traveller overlooking scenic Munnar mountains and tea valleys at Heavens Resort"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-[380px] sm:h-[460px] object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-6 sm:p-8">
@@ -882,7 +976,9 @@ Please confirm room availability, swimming pool & campfire access, and package d
                 <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-stone-900">
                   <img
                     src={act.image}
-                    alt={act.title}
+                    alt={`${act.title} - Adimali Munnar Activity Experience`}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
@@ -1026,7 +1122,9 @@ Please confirm room availability, swimming pool & campfire access, and package d
                 <div className="relative h-48 w-full overflow-hidden bg-stone-100">
                   <img
                     src={att.image}
-                    alt={att.title}
+                    alt={`${att.title} - Scenic Munnar Sightseeing Destination`}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                   />
                   <span className="absolute top-3 left-3 bg-black/75 text-[#ffb400] text-xs font-black px-2.5 py-1 rounded-xs backdrop-blur-xs">
@@ -1187,7 +1285,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
                     value={enquiryName}
                     onChange={(e) => setEnquiryName(e.target.value)}
                     placeholder="Enter your full name (e.g. Adarsh Nair)"
-                    className="w-full px-4 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white font-medium text-stone-900"
+                    className="w-full px-4 py-2.5 text-base sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white font-medium text-stone-900"
                   />
                 </div>
 
@@ -1239,13 +1337,13 @@ Please confirm room availability, swimming pool & campfire access, and package d
                         }
                       }}
                       placeholder="e.g. 2"
-                      className="w-full pl-10 pr-24 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white font-semibold text-stone-900"
+                      className="w-full pl-10 pr-24 py-2.5 text-base sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white font-semibold text-stone-900"
                     />
                     <div className="absolute right-1.5 flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => setEnquiryGuests((prev) => Math.max(1, (Number(prev) || 1) - 1))}
-                        className="w-7 h-7 rounded-lg bg-stone-200 hover:bg-stone-300 active:scale-95 text-stone-700 flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                        className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-stone-200 hover:bg-stone-300 active:scale-95 text-stone-700 flex items-center justify-center transition cursor-pointer text-sm font-bold"
                         aria-label="Decrease guests"
                       >
                         <Minus className="w-3.5 h-3.5" />
@@ -1253,7 +1351,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
                       <button
                         type="button"
                         onClick={() => setEnquiryGuests((prev) => Math.min(50, (Number(prev) || 1) + 1))}
-                        className="w-7 h-7 rounded-lg bg-[#12231b] hover:bg-[#ffb400] hover:text-black active:scale-95 text-white flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                        className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-[#12231b] hover:bg-[#ffb400] hover:text-black active:scale-95 text-white flex items-center justify-center transition cursor-pointer text-sm font-bold"
                         aria-label="Increase guests"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -1272,7 +1370,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
                     value={enquiryNote}
                     onChange={(e) => setEnquiryNote(e.target.value)}
                     placeholder="Mention room preference, swimming pool / campfire arrangements, arrival time, extra beds, or sightseeing interests..."
-                    className="w-full px-4 py-2.5 text-xs sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white text-stone-800"
+                    className="w-full px-4 py-2.5 text-base sm:text-sm border border-stone-300 rounded-xl focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 outline-none bg-white text-stone-800"
                   />
                 </div>
 
@@ -1469,7 +1567,9 @@ Please confirm room availability, swimming pool & campfire access, and package d
           <div className="flex items-center gap-3">
             <img
               src="/galary/logo.webp"
-              alt="Heavens Munnar Logo"
+              alt="Heavens Munnar Holiday Resort Official Logo"
+              loading="lazy"
+              decoding="async"
               className="h-10 w-auto object-contain rounded-md bg-white/5 p-1 border border-white/10"
             />
             <div>
@@ -1483,7 +1583,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
           </div>
 
           {/* Quick Nav Links */}
-          <nav className="flex flex-wrap items-center justify-center gap-5 sm:gap-6 text-xs text-white/70">
+          <nav className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-white/70">
             <button onClick={() => scrollToSection("home")} className="hover:text-white transition cursor-pointer">Home</button>
             <button onClick={() => scrollToSection("about")} className="hover:text-white transition cursor-pointer">About</button>
             <button onClick={() => scrollToSection("rooms")} className="hover:text-white transition cursor-pointer">Rooms</button>
@@ -1521,9 +1621,14 @@ Please confirm room availability, swimming pool & campfire access, and package d
           </div>
         </div>
 
-        {/* Copyright strip */}
-        <div className="max-w-7xl mx-auto px-6 sm:px-12 mt-6 pt-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/40 gap-2 text-center">
+        {/* Copyright strip & Legal links */}
+        <div className="max-w-7xl mx-auto px-6 sm:px-12 mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/50 gap-3 text-center">
           <p>© {new Date().getFullYear()} Heavens Munnar Holiday Resort. All rights reserved.</p>
+          <div className="flex items-center gap-4 text-white/80 font-medium">
+            <Link href="/privacy-policy" className="hover:text-[#ffb400] hover:underline transition">Privacy Policy</Link>
+            <span className="text-white/30">|</span>
+            <Link href="/terms" className="hover:text-[#ffb400] hover:underline transition">Terms and Conditions</Link>
+          </div>
           <p>Valara, Highway 85, Adimali, Kerala - 685561</p>
         </div>
       </footer>
@@ -1539,7 +1644,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
           {/* Close button */}
           <button
             onClick={() => setLightboxImg(null)}
-            className="absolute top-5 right-5 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer z-10"
+            className="absolute top-4 right-4 sm:top-5 sm:right-5 min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white transition cursor-pointer z-20"
             aria-label="Close"
           >
             <X className="w-6 h-6" />
@@ -1551,7 +1656,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
               e.stopPropagation();
               showPrevLightbox();
             }}
-            className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white transition cursor-pointer z-10"
+            className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition cursor-pointer z-20"
             aria-label="Previous image"
           >
             <ChevronLeft className="w-6 h-6" />
@@ -1563,7 +1668,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
               e.stopPropagation();
               showNextLightbox();
             }}
-            className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/25 text-white transition cursor-pointer z-10"
+            className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 sm:p-3 rounded-full bg-black/60 hover:bg-black/90 text-white transition cursor-pointer z-20"
             aria-label="Next image"
           >
             <ChevronRight className="w-6 h-6" />
@@ -1576,7 +1681,8 @@ Please confirm room availability, swimming pool & campfire access, and package d
           >
             <img
               src={lightboxImg}
-              alt={currentLightboxIndex !== -1 ? GALLERY_PICTURES[currentLightboxIndex].title : "Enlarged photo"}
+              alt={currentLightboxIndex !== -1 ? `${GALLERY_PICTURES[currentLightboxIndex].title} - Heavens Munnar Resort Photo` : "Heavens Munnar Enlarged Photo"}
+              decoding="async"
               className="max-h-[78vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
             />
             {currentLightboxIndex !== -1 && (
@@ -1605,7 +1711,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
           onClick={() => setTrailMapOpen(false)}
         >
           <div
-            className="relative w-full max-w-4xl bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-2xl overflow-hidden animate-in zoom-in-95"
+            className="relative w-full max-w-4xl bg-white rounded-3xl p-4 sm:p-6 border border-stone-200 shadow-2xl max-h-[92vh] overflow-y-auto animate-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-stone-200">
@@ -1625,7 +1731,9 @@ Please confirm room availability, swimming pool & campfire access, and package d
             <div className="max-h-[75vh] overflow-auto rounded-2xl bg-stone-100 flex items-center justify-center">
               <img
                 src="/adimali-attractions-map.jpg"
-                alt="Adimali Attractions Trail Map"
+                alt="Official Adimali and Munnar Scenic Attractions Trail Route Map"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-auto object-contain rounded-xl"
               />
             </div>
@@ -1645,16 +1753,16 @@ Please confirm room availability, swimming pool & campfire access, and package d
           onClick={() => setAvailabilityModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-2xl overflow-hidden animate-in zoom-in-95"
+            className="relative w-full max-w-lg bg-white rounded-3xl p-4 sm:p-7 border border-stone-200 shadow-2xl max-h-[92vh] overflow-y-auto animate-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top decorative gradient bar */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#00a896] via-[#ffb400] to-[#00a896]" />
 
             {/* Modal Header */}
-            <div className="flex items-start justify-between mb-5 pb-4 border-b border-stone-100">
+            <div className="flex items-start justify-between mb-4 pb-3.5 border-b border-stone-100">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#12231b] flex items-center justify-center shadow-sm text-[#ffb400]">
+                <div className="w-10 h-10 rounded-2xl bg-[#12231b] flex items-center justify-center shadow-sm text-[#ffb400] shrink-0">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
@@ -1671,13 +1779,13 @@ Please confirm room availability, swimming pool & campfire access, and package d
               <button
                 onClick={() => setAvailabilityModalOpen(false)}
                 aria-label="Close modal"
-                className="p-2 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition cursor-pointer"
+                className="p-2 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-800 transition cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-stone-600 mb-5 leading-relaxed">
+            <p className="text-xs sm:text-sm text-stone-600 mb-4 leading-relaxed">
               Select your stay dates and number of guests below. Clicking the button will open WhatsApp with your booking details ready to send to our front desk.
             </p>
 
@@ -1694,7 +1802,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
                   value={modalName}
                   onChange={(e) => setModalName(e.target.value)}
                   placeholder="Enter your name (e.g. Adarsh Nair)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-xs sm:text-sm font-medium bg-stone-50/50 outline-none transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-base sm:text-sm font-medium bg-stone-50/50 outline-none transition"
                 />
               </div>
 
@@ -1746,14 +1854,14 @@ Please confirm room availability, swimming pool & campfire access, and package d
                       }
                     }}
                     placeholder="Enter number of guests"
-                    className="w-full pl-10 pr-24 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-xs sm:text-sm font-semibold bg-stone-50/50 outline-none transition"
+                    className="w-full pl-10 pr-24 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-base sm:text-sm font-semibold bg-stone-50/50 outline-none transition"
                   />
                   {/* Step Buttons for easy tapping/clicking */}
                   <div className="absolute right-1.5 flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setGuestCount((prev) => Math.max(1, (Number(prev) || 1) - 1))}
-                      className="w-7 h-7 rounded-lg bg-stone-200 hover:bg-stone-300 active:scale-95 text-stone-700 flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                      className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-stone-200 hover:bg-stone-300 active:scale-95 text-stone-700 flex items-center justify-center transition cursor-pointer text-sm font-bold"
                       aria-label="Decrease guests"
                     >
                       <Minus className="w-3.5 h-3.5" />
@@ -1761,7 +1869,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
                     <button
                       type="button"
                       onClick={() => setGuestCount((prev) => Math.min(50, (Number(prev) || 1) + 1))}
-                      className="w-7 h-7 rounded-lg bg-[#12231b] hover:bg-[#ffb400] hover:text-black active:scale-95 text-white flex items-center justify-center transition cursor-pointer text-sm font-bold"
+                      className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-[#12231b] hover:bg-[#ffb400] hover:text-black active:scale-95 text-white flex items-center justify-center transition cursor-pointer text-sm font-bold"
                       aria-label="Increase guests"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -1780,7 +1888,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
                   value={modalNote}
                   onChange={(e) => setModalNote(e.target.value)}
                   placeholder="Mention room preference, pool/campfire plans, or questions..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-xs sm:text-sm font-medium bg-stone-50/50 outline-none transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#00a896] focus:ring-2 focus:ring-[#00a896]/20 text-stone-900 text-base sm:text-sm font-medium bg-stone-50/50 outline-none transition"
                 />
               </div>
 
@@ -1819,12 +1927,44 @@ Please confirm room availability, swimming pool & campfire access, and package d
         </div>
       )}
 
+      {/* Mobile Sticky Bottom Floating Action Bar */}
+      <aside
+        aria-label="Mobile quick actions"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#12231b]/95 backdrop-blur-md border-t border-white/10 px-3 py-2 flex items-center justify-between gap-2 shadow-2xl pb-[max(0.6rem,env(safe-area-inset-bottom))]"
+      >
+        <a
+          href="tel:7902832575"
+          className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white font-bold text-xs transition border border-white/15"
+        >
+          <Phone className="w-3.5 h-3.5 text-amber-300" />
+          <span>Call Desk</span>
+        </a>
+
+        <a
+          href="https://wa.me/917902832575?text=Hi%20Heavens%20Munnar%20Holiday%20Resort,%20I%20would%20like%20to%20check%20room%20availability"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 text-white font-bold text-xs transition shadow-sm"
+        >
+          <MessageSquare className="w-3.5 h-3.5 fill-white" />
+          <span>WhatsApp</span>
+        </a>
+
+        <button
+          onClick={() => setAvailabilityModalOpen(true)}
+          className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-[#ffb400] hover:bg-[#e6a200] active:scale-95 text-black font-extrabold text-xs transition shadow-sm"
+        >
+          <Calendar className="w-3.5 h-3.5 text-black" />
+          <span>Book Stay</span>
+        </button>
+      </aside>
+
       {/* Floating Scroll-to-Top Button */}
       <button
         onClick={() => scrollToSection("home")}
         aria-label="Scroll to top"
-        className={`fixed bottom-6 right-6 z-40 p-3.5 rounded-full bg-[#12231b]/90 hover:bg-[#ffb400] text-white hover:text-black shadow-2xl border border-white/20 transition-all duration-300 hover:scale-110 active:scale-95 backdrop-blur-md cursor-pointer ${
-          scrollY > 400
+        className={`fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 p-3 sm:p-3.5 rounded-full bg-[#12231b]/90 hover:bg-[#ffb400] text-white hover:text-black shadow-2xl border border-white/20 transition-all duration-300 hover:scale-110 active:scale-95 backdrop-blur-md cursor-pointer ${
+          showScrollTop
             ? "opacity-100 translate-y-0 pointer-events-auto"
             : "opacity-0 translate-y-6 pointer-events-none"
         }`}

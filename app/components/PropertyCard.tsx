@@ -45,7 +45,9 @@ export default function PropertyCard({
       <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-stone-100">
         <img
           src={stay.images[currentImageIndex]}
-          alt={stay.location}
+          alt={`${stay.type} in ${stay.location} - Heavens Munnar Room Stay Photo ${currentImageIndex + 1}`}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-700 ease-out"
         />
 

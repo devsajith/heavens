@@ -56,7 +56,9 @@ export default function AttractionsSection() {
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-100">
                 <img
                   src={att.image}
-                  alt={att.title}
+                  alt={`${att.title} - Scenic Munnar Attraction & Sightseeing Tour`}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-500"
                 />
                 <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md text-stone-900 text-[11px] font-black w-6 h-6 rounded-full flex items-center justify-center shadow-2xs border border-stone-200">
@@ -104,7 +106,7 @@ export default function AttractionsSection() {
       {selectedAttraction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in">
           <div
-            className="relative w-full max-w-lg bg-white text-stone-900 rounded-3xl shadow-2xl overflow-hidden border border-stone-200 animate-in zoom-in-95"
+            className="relative w-full max-w-lg bg-white text-stone-900 rounded-3xl shadow-2xl max-h-[90vh] overflow-y-auto border border-stone-200 animate-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -117,7 +119,8 @@ export default function AttractionsSection() {
             <div className="relative h-60 w-full bg-stone-100">
               <img
                 src={selectedAttraction.image}
-                alt={selectedAttraction.title}
+                alt={`${selectedAttraction.title} - Munnar Scenic Sightseeing View`}
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md text-stone-900 font-bold text-xs px-3 py-1 rounded-full shadow-sm uppercase tracking-wider">
@@ -186,7 +189,9 @@ export default function AttractionsSection() {
             <div className="max-h-[75vh] overflow-auto rounded-2xl bg-stone-100">
               <img
                 src="/adimali-attractions-map.jpg"
-                alt="Adimali Attractions Map"
+                alt="Adimali, Valara, and Munnar Sightseeing Attractions Trail Map"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-auto object-contain rounded-xl"
               />
             </div>

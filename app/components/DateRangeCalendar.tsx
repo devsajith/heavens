@@ -187,12 +187,12 @@ export default function DateRangeCalendar({
           </button>
         </div>
 
-        {/* Dynamic Instruction matching image */}
-        <div className="text-right">
-          <span className="text-[11px] sm:text-xs font-semibold text-[#00a896] block">
-            {selectionMode === "in" ? "Click to select check-in date" : "Click to select check-out date"}
+        {/* Dynamic Instruction */}
+        <div className="text-right shrink min-w-0 pl-2">
+          <span className="text-[10px] sm:text-xs font-bold text-[#00a896] block truncate">
+            {selectionMode === "in" ? "Select Check-in" : "Select Check-out"}
           </span>
-          <span className="text-[10px] text-stone-500 block">
+          <span className="text-[9px] sm:text-[10px] text-stone-500 block font-medium">
             {selectionMode === "in" ? "Step 1 of 2" : "Step 2 of 2"}
           </span>
         </div>
@@ -239,7 +239,7 @@ export default function DateRangeCalendar({
               type="button"
               disabled={isPast}
               onClick={() => handleDayClick(day)}
-              className={`aspect-square w-full rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 flex items-center justify-center cursor-pointer select-none active:scale-95 ${btnClass}`}
+              className={`aspect-square w-full rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 flex items-center justify-center cursor-pointer select-none active:scale-95 touch-manipulation min-h-[36px] sm:min-h-[40px] ${btnClass}`}
               title={dateStr}
             >
               {day}

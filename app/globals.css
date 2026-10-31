@@ -54,4 +54,21 @@ body::-webkit-scrollbar,
 * {
   -ms-overflow-style: none;
   scrollbar-width: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mobile touch and rendering performance optimizations */
+img {
+  content-visibility: auto;
+}
+
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+
+@supports (-webkit-touch-callout: none) {
+  /* iOS Safari safe area insets */
+  body {
+    min-height: -webkit-fill-available;
+  }
 }
