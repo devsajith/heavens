@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { buildOpenGraph, SITE_URL } from "./lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,7 +23,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://heavensmunnar.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Heavens Munnar Holiday Resort | Rooms, 4x4 Jeep Safari & Sightseeing",
     template: "%s | Heavens Munnar Holiday Resort",
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
     "Idukki adventure resort",
     "Kerala hill station resort",
   ],
-  authors: [{ name: "Heavens Munnar Holiday Resort", url: "https://heavensmunnar.com" }],
+  authors: [{ name: "Heavens Munnar Holiday Resort", url: SITE_URL }],
   creator: "Heavens Munnar Holiday Resort",
   publisher: "Heavens Munnar Holiday Resort",
   formatDetection: {
@@ -52,7 +53,7 @@ export const metadata: Metadata = {
     telephone: true,
   },
   alternates: {
-    canonical: "https://heavensmunnar.com",
+    canonical: SITE_URL,
   },
   icons: {
     icon: [
@@ -62,24 +63,10 @@ export const metadata: Metadata = {
     shortcut: "/logo.jpg",
     apple: "/logo.jpg",
   },
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    url: "https://heavensmunnar.com",
-    siteName: "Heavens Munnar Holiday Resort",
-    title: "Heavens Munnar Holiday Resort | Rooms, 4x4 Jeep Safari & Sightseeing",
-    description:
-      "Stay comfortably in scenic Valara, Munnar. Book mountain-view rooms, 4x4 jeep safaris, and custom waterfall sightseeing packages with 24/7 guest support.",
-    images: [
-      {
-        url: "/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Heavens Munnar Holiday Resort - Rooms, 4x4 Jeep Safari & Sightseeing in Kerala",
-        type: "image/jpeg",
-      },
-    ],
-  },
+  openGraph: buildOpenGraph(
+    "Heavens Munnar Holiday Resort | Rooms & 4x4 Jeep Safari",
+    "Nature stays, 4x4 jeep safaris, pool & campfire near Valara & Cheeyappara waterfalls, Munnar."
+  ),
   twitter: {
     card: "summary_large_image",
     title: "Heavens Munnar Holiday Resort | Rooms & 4x4 Safari",

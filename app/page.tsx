@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import RoomsSection from "./components/RoomsSection";
 import DateRangeCalendar from "./components/DateRangeCalendar";
+import StructuredData from "./components/StructuredData";
 import { 
   Heart, 
   ShoppingBag, 
@@ -541,6 +542,7 @@ Please confirm room availability, swimming pool & campfire access, and package d
 
   return (
     <div className="min-h-screen bg-white text-[#222222] font-sans antialiased selection:bg-[#ffb400]/30 selection:text-black pb-16 sm:pb-0">
+      <StructuredData faqs={FAQS} />
       {/* Dynamic Top Scroll Progress Indicator */}
       <div className="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-transparent pointer-events-none">
         <div

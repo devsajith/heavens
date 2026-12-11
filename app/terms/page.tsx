@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { buildOpenGraph } from "../lib/seo";
 import { 
   FileCheck2, 
   Clock, 
@@ -23,6 +24,11 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://heavensmunnar.com/terms",
   },
+  openGraph: buildOpenGraph(
+    "Terms & Conditions | Heavens Munnar Holiday Resort",
+    "Booking terms for rooms, 4x4 jeep safaris, and sightseeing packages at Heavens Munnar Holiday Resort.",
+    "/terms"
+  ),
 };
 
 export default function TermsAndConditionsPage() {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { buildOpenGraph } from "../lib/seo";
 import { 
   ShieldCheck, 
   Lock, 
@@ -23,6 +24,11 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://heavensmunnar.com/privacy-policy",
   },
+  openGraph: buildOpenGraph(
+    "Privacy Policy | Heavens Munnar Holiday Resort",
+    "How Heavens Munnar Holiday Resort collects, protects, and handles guest reservation information.",
+    "/privacy-policy"
+  ),
 };
 
 export default function PrivacyPolicyPage() {
